@@ -378,8 +378,11 @@
                 <div class="flex gap-2">
                   <input id="rt-join-code" type="text" maxlength="8" placeholder="รหัสห้อง 5 ตัว"
                     class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-[#DDD5C7] bg-white font-mono font-semibold text-center text-[#1C1917] uppercase tracking-widest text-sm focus:outline-none focus:border-[#1C1917]" />
-                  <button id="btn-rt-join" type="button" class="px-4 py-2.5 rounded-xl bg-[#1C1917] hover:bg-[#332E2A] text-white text-sm font-semibold transition shrink-0">
+                  <button id="btn-rt-join" type="button" class="px-3.5 py-2.5 rounded-xl bg-[#1C1917] hover:bg-[#332E2A] text-white text-sm font-semibold transition shrink-0">
                     เข้าห้อง
+                  </button>
+                  <button id="btn-rt-spectate" type="button" title="เข้าไปดูอย่างเดียว ไม่ร่วมเล่น" class="px-3 py-2.5 rounded-xl bg-white hover:bg-[#FAF7F2] border border-[#DDD5C7] text-[#1C1917] text-xs sm:text-sm font-semibold transition shrink-0 flex items-center gap-1">
+                    👀 ดูเฉยๆ
                   </button>
                 </div>
               </div>
@@ -402,6 +405,7 @@
                 <button id="btn-rt-copy-link" type="button" class="px-3.5 py-2 rounded-xl bg-[#1C1917] hover:bg-[#332E2A] text-white text-xs font-semibold flex items-center gap-1.5 transition">
                   <i data-lucide="link" class="w-3.5 h-3.5"></i> คัดลอกลิงก์ชวนเพื่อน
                 </button>
+                <button id="btn-rt-switch-role" type="button" class="hidden px-3 py-2 rounded-xl bg-white hover:bg-[#FAF7F2] border border-[#E7E2D9] text-[#1C1917] text-xs font-semibold transition">👀 สลับเป็นคนดู</button>
                 <button id="btn-rt-leave" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-[#FFF5F6] border border-[#E7E2D9] text-[#BE3A58] text-xs font-medium transition">
                   ออก
                 </button>
@@ -416,6 +420,13 @@
                 </span>
               </div>
               <div id="rt-player-list" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+
+            <div id="rt-spectator-box" class="hidden pt-3 border-t border-[#E7E2D9]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-[#57534E]">👀 พื้นที่คนดู (<span id="rt-spectator-count">0</span> คน — ไม่ร่วมเล่น)</span>
+              </div>
+              <div id="rt-spectator-list" class="flex flex-wrap gap-1.5"></div>
             </div>
           </div>
         </div>
@@ -512,6 +523,14 @@
               </div>
               <input id="toggle-spicy" type="checkbox" checked class="w-4 h-4 accent-[#BE3A58] rounded" />
             </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF7F2] border border-[#E7E2D9] cursor-pointer select-none">
+              <div>
+                <div class="text-xs font-semibold text-[#1C1917]">เปิดช่องพิมพ์บันทึกตอนลงการ์ด</div>
+                <div class="text-[11px] text-[#78716C]">ปิดไว้เป็นค่าเริ่มต้นเพื่อให้พูดเล่าเรื่องเร็วขึ้น (เปิดได้สำหรับวงที่พิมพ์คุยกัน)</div>
+              </div>
+              <input id="toggle-story-note" type="checkbox" class="w-4 h-4 accent-[#BE3A58] rounded" />
+            </label>
           </div>
         </div>
       </div>
@@ -545,6 +564,7 @@
             <span id="badge-room-mode" class="px-2.5 py-1 rounded-lg bg-[#F5F1EA] text-[#1C1917] font-semibold"></span>
             <span>กองเหลือ <strong id="deck-remaining" class="text-[#1C1917]">0</strong> ใบ</span>
             <span>ลงแล้ว <strong id="played-count" class="text-[#1C1917]">0</strong> ใบ</span>
+            <span id="spectator-pill" class="hidden px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold">👀 คนดู <strong id="spectator-pill-count">0</strong></span>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -676,23 +696,27 @@
             ตอนนี้เป็นตาของ <strong id="rt-wait-name" class="text-[#1C1917]"></strong> — พอเพื่อนลงการ์ด หน้าจอจะอัปเดตให้ทันที (ด้านล่างคือการ์ดลับในมือของคุณ)
           </div>
 
+                    <!-- Spectator Panel (shown when watching only) -->
+          <div id="spectator-panel" class="hidden rounded-2xl bg-indigo-50/75 border border-indigo-200 p-4 sm:p-5 space-y-3 pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold">👀 โหมดคนดู</span>
+                <span class="text-xs sm:text-sm font-semibold text-indigo-950">กำลังรับชมวงเล่าเรื่องแบบสดๆ (ไม่ร่วมลงการ์ด)</span>
+              </div>
+              <span class="text-xs text-indigo-700">ตอนนี้เป็นตาของ <strong id="spectator-turn-name">-</strong></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <span class="text-xs font-medium text-indigo-800">ส่งเสียงเชียร์เพื่อนในวง:</span>
+              <button type="button" data-sfx="heartbeat" class="sfx-btn px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-950 transition">💓 ใจเต้นตึกตัก</button>
+              <button type="button" data-sfx="drama" class="sfx-btn px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-950 transition">⚡ ดราม่าตึงๆ</button>
+              <button type="button" data-sfx="squee" class="sfx-btn px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-950 transition">✨ ฟินจิกหมอน</button>
+              <button type="button" data-sfx="plot" class="sfx-btn px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-950 transition">🎭 พล็อตทวิสต์!</button>
+            </div>
+          </div>
+
           <!-- Hand Cards -->
           <div id="hand-container" class="space-y-3">
-            <div id="play-action-bar" class="hidden rounded-xl bg-[#FDF6F7] border border-[#E896A8] p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pop-in">
-              <div class="flex-1 min-w-0">
-                <div class="text-[11px] font-medium text-[#BE3A58]">การ์ดที่เลือก</div>
-                <div id="selected-card-preview" class="text-sm font-bold text-[#1C1917] truncate"></div>
-              </div>
-              <input id="input-story-note" type="text" placeholder="จดสั้นๆ ว่าเล่าอะไรไป (ไม่ใส่ก็ได้)" class="flex-1 px-3 py-2 rounded-lg border border-[#E7E2D9] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#BE3A58]" />
-              <div class="flex items-center gap-2 shrink-0">
-                <button id="btn-cancel-select" type="button" class="px-3 py-2 rounded-lg bg-white border border-[#E7E2D9] text-xs font-medium text-[#57534E] hover:bg-[#FAF7F2]">ยกเลิก</button>
-                <button id="btn-confirm-play" type="button" class="px-4 py-2 rounded-lg bg-[#BE3A58] hover:bg-[#A6314C] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-                  <i data-lucide="send" class="w-3.5 h-3.5"></i> ลงการ์ดนี้
-                </button>
-              </div>
-            </div>
-
-            <div id="hand-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+            <div id="hand-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
           </div>
         </div>
       </div>
@@ -827,9 +851,16 @@
         <p id="summary-ending-badge" class="text-sm font-semibold text-[#57534E]"></p>
       </div>
 
-      <div class="rounded-xl bg-[#FAF7F2] border border-[#E7E2D9] p-4 space-y-2">
-        <div class="text-[11px] font-semibold text-[#78716C] uppercase tracking-wider">บันทึกเส้นเรื่องทั้งหมด</div>
-        <div id="summary-timeline-list" class="space-y-1.5 text-sm text-[#1C1917] max-h-52 overflow-y-auto pr-1"></div>
+            <div class="rounded-xl bg-[#FAF7F2] border border-[#E7E2D9] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-[11px] font-semibold text-#78716C uppercase tracking-wider">บันทึกเส้นเรื่องทั้งหมด</div>
+          <div class="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-[#E7E2D9]">
+            <button id="btn-summary-mode-cards" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#1C1917] text-white transition">🃏 รายการการ์ด</button>
+            <button id="btn-summary-mode-story" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-[#57534E] hover:text-[#1C1917] transition">📖 อ่านเรื่องต่อกัน</button>
+          </div>
+        </div>
+        <div id="summary-timeline-list" class="space-y-1.5 text-sm text-[#1C1917] max-h-56 overflow-y-auto pr-1"></div>
+        <div id="summary-story-reader" class="hidden space-y-3 bg-white rounded-xl border border-[#E7E2D9] p-4 text-sm text-[#1C1917] leading-relaxed max-h-64 overflow-y-auto"></div>
       </div>
 
       <div class="space-y-2">
@@ -1884,29 +1915,8 @@
     // =========================================================================
     const METERED_APP_NAME = ''; // ตัวอย่าง: 'myapp.metered.live'
     const METERED_API_KEY  = ''; // ตัวอย่าง: 'a1b2c3d4e5f6...'
-    const STATIC_TURN_SERVERS = [{
-    urls: "stun:stun.relay.metered.ca:80",
-  },
-  {
-    urls: "turn:global.relay.metered.ca:80",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
-  {
-    urls: "turn:global.relay.metered.ca:80?transport=tcp",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
-  {
-    urls: "turn:global.relay.metered.ca:443",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
-  {
-    urls: "turns:global.relay.metered.ca:443?transport=tcp",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
+    const STATIC_TURN_SERVERS = [
+      // หรือถ้าก๊อปชุด { urls, username, credential } จาก Metered.ca มาวางในนี้แทนก็ได้ครับ
     ];
 
     const BASE_STUN_SERVERS = [
@@ -1976,11 +1986,12 @@
     const MY_CLIENT_ID = getOrCreateClientId();
     const GUEST_SESSION_KEY = PEER_PREFIX + 'guest_session_v1';
 
-    function saveGuestSession(roomCode, name) {
+    function saveGuestSession(roomCode, name, isSpectator = false) {
       try {
         localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify({
           roomCode: String(roomCode || '').toUpperCase(),
           name: String(name || 'ผู้เล่น'),
+          isSpectator: !!isSpectator,
           savedAt: Date.now()
         }));
       } catch (e) {}
@@ -2014,6 +2025,8 @@
       hostConn: null, // for guest
       conns: new Map(), // peerId -> DataConnection (for host)
       roster: [], // [{ peerId, clientId, name, isHost, offline }]
+      spectators: [], // [{ peerId, clientId, name }]
+      isSpectator: false,
       intentionalLeave: false,
       reconnectTimer: null,
       reconnectAttempts: 0,
@@ -2032,7 +2045,8 @@
         chaosLevel: 'balanced',
         timerSeconds: 45,
         usePersonality: true,
-        useSpicyPass: true
+        useSpicyPass: true,
+        useStoryNote: false
       },
       game: null,
       libraryTab: 'characters',
@@ -2049,7 +2063,7 @@
         pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ห้อง ${rt.roomCode} (${rt.roster.length} คน)`;
       } else if (rt.role === 'guest') {
         pill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800';
-        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span> เชื่อมต่อห้อง ${rt.roomCode}`;
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span> ${rt.isSpectator ? '👀 คนดู · ' : ''}ห้อง ${rt.roomCode}`;
       } else {
         pill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600';
         pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> ยังไม่เข้าห้อง`;
@@ -2084,6 +2098,8 @@
         rt.roomCode = '';
         rt.myPeerId = '';
         rt.roster = [];
+        rt.spectators = [];
+        rt.isSpectator = false;
         rt.reconnecting = false;
         rt.reconnectAttempts = 0;
       }
@@ -2123,6 +2139,16 @@
           if (rt.conns.get(conn.peer) === conn) {
             rt.conns.delete(conn.peer);
           }
+          const leftSpec = rt.spectators.find((s) => s.peerId === conn.peer);
+          if (leftSpec) {
+            rt.spectators = rt.spectators.filter((s) => s.peerId !== conn.peer);
+            broadcastLobby();
+            if (state.game) broadcastGameState();
+            updateHeaderConnPill();
+            renderSetupView();
+            if (state.view === 'play') renderPlayView();
+            return;
+          }
           const left = rt.roster.find((r) => r.peerId === conn.peer);
           if (left && !left.isHost) {
             if (conn._explicitLeave) {
@@ -2151,7 +2177,7 @@
       });
     }
 
-    function scheduleGuestReconnect(code, name) {
+    function scheduleGuestReconnect(code, name, isSpectator = false) {
       if (rt.intentionalLeave || !code) return;
       if (rt.reconnectAttempts >= 8) {
         rt.reconnecting = false;
@@ -2169,13 +2195,14 @@
       if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer);
       rt.reconnectTimer = setTimeout(() => {
         if (!rt.intentionalLeave) {
-          joinRealtimeRoom({ isReconnect: true, code, name });
+          joinRealtimeRoom({ isReconnect: true, code, name, isSpectator });
         }
       }, delay);
     }
 
     async function joinRealtimeRoom(opts = {}) {
       const isReconnect = !!(opts && opts.isReconnect);
+      const wantSpectator = !!(opts && opts.isSpectator);
       if (typeof Peer === 'undefined') {
         setRtStatus('ไม่สามารถโหลดระบบเชื่อมต่อออนไลน์ได้ กรุณาตรวจสอบอินเทอร์เน็ต', true);
         return;
@@ -2186,12 +2213,13 @@
         setRtStatus('กรุณากรอกรหัสห้อง 5 ตัวอักษรที่เพื่อนส่งให้', true);
         return;
       }
-      const name = ((opts && opts.name) || document.getElementById('rt-nickname').value || 'ผู้เล่น').trim() || 'ผู้เล่น';
+      const name = ((opts && opts.name) || document.getElementById('rt-nickname').value || (wantSpectator ? 'คนดู' : 'ผู้เล่น')).trim() || (wantSpectator ? 'คนดู' : 'ผู้เล่น');
       rt.intentionalLeave = false;
       cleanupPeer(isReconnect);
       rt.myName = name;
       rt.roomCode = rawCode;
-      setRtStatus(isReconnect ? `กำลังเชื่อมต่อกลับเข้าห้อง ${rawCode} ตัวเดิม...` : `กำลังเชื่อมต่อเข้าห้อง ${rawCode}...`);
+      rt.isSpectator = wantSpectator;
+      setRtStatus(isReconnect ? `กำลังเชื่อมต่อกลับเข้าห้อง ${rawCode} ตัวเดิม...` : (wantSpectator ? `กำลังเข้าชมห้อง ${rawCode} ในโหมดคนดู...` : `กำลังเชื่อมต่อเข้าห้อง ${rawCode}...`));
 
       const peerConfig = await getPeerConfigWithTurn();
       const peer = new Peer(undefined, peerConfig);
@@ -2206,7 +2234,7 @@
         const connTimer = setTimeout(() => {
           if (!opened) {
             if (isReconnect && rt.reconnectAttempts < 8) {
-              scheduleGuestReconnect(rawCode, name);
+              scheduleGuestReconnect(rawCode, name, rt.isSpectator);
             } else {
               setRtStatus(`หาห้อง ${rawCode} ไม่พบ หรือหัวหน้าห้องปิดหน้าจอไปแล้ว`, true);
               if (isReconnect) clearGuestSession();
@@ -2221,13 +2249,16 @@
           clearTimeout(connTimer);
           rt.role = 'guest';
           rt.roomCode = rawCode;
+          rt.isSpectator = wantSpectator;
           rt.reconnecting = false;
           rt.reconnectAttempts = 0;
-          saveGuestSession(rawCode, name);
-          conn.send({ type: 'join', name, clientId: rt.myClientId });
+          saveGuestSession(rawCode, name, wantSpectator);
+          conn.send({ type: 'join', name, clientId: rt.myClientId, isSpectator: wantSpectator });
           setRtStatus('');
           playSound('squee');
-          showToast(isReconnect ? `🔄 กลับเข้าห้อง ${rawCode} ตัวเดิมเรียบร้อย!` : `เข้าห้อง ${rawCode} เรียบร้อย!`);
+          showToast(isReconnect
+            ? `🔄 กลับเข้าห้อง ${rawCode} ตัวเดิมเรียบร้อย!`
+            : (wantSpectator ? `👀 เข้าชมห้อง ${rawCode} ในโหมดคนดูแล้ว!` : `เข้าห้อง ${rawCode} เรียบร้อย!`));
           updateHeaderConnPill();
           renderSetupView();
         });
@@ -2239,9 +2270,9 @@
           if (rt.intentionalLeave) return;
           if (opened) {
             showToast('สัญญาณหลุด กำลังต่อกลับเข้าห้องให้อัตโนมัติ...');
-            scheduleGuestReconnect(rawCode, name);
+            scheduleGuestReconnect(rawCode, name, rt.isSpectator);
           } else if (isReconnect) {
-            scheduleGuestReconnect(rawCode, name);
+            scheduleGuestReconnect(rawCode, name, rt.isSpectator);
           }
         });
 
@@ -2249,7 +2280,7 @@
           clearTimeout(connTimer);
           if (rt.intentionalLeave) return;
           if (opened || isReconnect) {
-            scheduleGuestReconnect(rawCode, name);
+            scheduleGuestReconnect(rawCode, name, rt.isSpectator);
           } else {
             setRtStatus('เชื่อมต่อห้องเพื่อนไม่สำเร็จ ลองตรวจสอบรหัสห้องอีกครั้ง', true);
             cleanupPeer(false);
@@ -2261,7 +2292,7 @@
       peer.on('error', (err) => {
         if (rt.intentionalLeave) return;
         if (isReconnect || rt.reconnecting) {
-          scheduleGuestReconnect(rawCode, name);
+          scheduleGuestReconnect(rawCode, name, rt.isSpectator);
         } else {
           setRtStatus(`ไม่สามารถเชื่อมต่อห้อง ${rawCode} ได้ (${err.type || 'error'})`, true);
           cleanupPeer(false);
@@ -2272,7 +2303,7 @@
 
     function broadcastLobby() {
       if (rt.role !== 'host') return;
-      const payload = { type: 'lobby_sync', roster: rt.roster, roomCode: rt.roomCode };
+      const payload = { type: 'lobby_sync', roster: rt.roster, spectators: rt.spectators, roomCode: rt.roomCode };
       rt.conns.forEach((c) => { try { c.send(payload); } catch (e) {} });
     }
 
@@ -2303,7 +2334,10 @@
         climax: g.climax,
         finished: g.finished,
         timerSeconds: state.config.timerSeconds,
-        mvpVotes: g.mvpVotes
+        useStoryNote: !!state.config.useStoryNote,
+        mvpVotes: g.mvpVotes,
+        spectators: rt.spectators.map((s) => s.name),
+        isSpectator: myPlayerIndex < 0
       };
     }
 
@@ -2329,6 +2363,36 @@
         return;
       }
 
+      if (msg.type === 'switch_role' && !state.game) {
+        const wantSpec = !!msg.wantSpectator;
+        if (wantSpec) {
+          const idx = rt.roster.findIndex((r) => r.peerId === conn.peer && !r.isHost);
+          if (idx >= 0) {
+            const [item] = rt.roster.splice(idx, 1);
+            rt.spectators.push({ peerId: item.peerId, clientId: item.clientId, name: item.name });
+            showToast(`👀 ${item.name} สลับไปนั่งดูแล้ว`);
+            broadcastLobby();
+            updateHeaderConnPill();
+            renderSetupView();
+          }
+        } else {
+          if (rt.roster.length >= 12) {
+            conn.send({ type: 'error', message: 'ผู้เล่นครบ 12 คนแล้ว ยังสลับเป็นผู้เล่นไม่ได้' });
+            return;
+          }
+          const idx = rt.spectators.findIndex((s) => s.peerId === conn.peer);
+          if (idx >= 0) {
+            const [item] = rt.spectators.splice(idx, 1);
+            rt.roster.push({ peerId: item.peerId, clientId: item.clientId, name: item.name, isHost: false, offline: false });
+            showToast(`🎮 ${item.name} สลับมาร่วมเล่นด้วยแล้ว!`);
+            broadcastLobby();
+            updateHeaderConnPill();
+            renderSetupView();
+          }
+        }
+        return;
+      }
+
       if (msg.type === 'join') {
         const cleanName = String(msg.name || 'ผู้เล่น').trim().slice(0, 20) || 'ผู้เล่น';
         const cid = String(msg.clientId || '').trim();
@@ -2351,11 +2415,50 @@
           existingRoster = rt.roster.find((r) => !r.isHost && r.offline && r.name === cleanName);
         }
 
+        // Spectator mode: explicit request OR latecomer joining an active game without an existing seat
+        const joinAsSpectator = !!msg.isSpectator || (!!state.game && !reclaimedPlayer);
+        if (joinAsSpectator) {
+          if (rt.spectators.length >= 30 && !rt.spectators.some((s) => s.clientId === cid)) {
+            conn.send({ type: 'error', message: 'พื้นที่คนดูเต็มแล้ว (สูงสุด 30 คน)' });
+            conn.close();
+            return;
+          }
+          // Remove from roster if previously waiting as offline player and chose spectator
+          if (!state.game) {
+            rt.roster = rt.roster.filter((r) => !(cid && r.clientId === cid) && r.peerId !== conn.peer);
+          }
+          const existingSpec = rt.spectators.find((s) => (cid && s.clientId === cid) || s.peerId === conn.peer);
+          if (existingSpec) {
+            existingSpec.peerId = conn.peer;
+            existingSpec.name = cleanName;
+          } else {
+            rt.spectators.push({ peerId: conn.peer, clientId: cid || conn.peer, name: cleanName });
+          }
+          rt.conns.set(conn.peer, conn);
+          showToast(`👀 ${cleanName} เข้ามานั่งดูแล้ว!`);
+          playSound('card');
+          broadcastLobby();
+          updateHeaderConnPill();
+          renderSetupView();
+          if (state.game) {
+            conn.send({
+              type: 'game_sync',
+              snapshot: buildPublicGameSnapshot(conn.peer),
+              toastMsg: msg.isSpectator ? '👀 กำลังรับชมวงเล่าเรื่องแบบสดๆ' : 'เกมเริ่มไปแล้ว — เข้ารับชมในโหมดคนดูอัตโนมัติ'
+            });
+            broadcastGameState();
+          }
+          return;
+        }
+
         if (!existingRoster && !reclaimedPlayer && rt.roster.length >= 12) {
-          conn.send({ type: 'error', message: 'ห้องเต็มแล้ว (สูงสุด 12 คน)' });
+          conn.send({ type: 'error', message: 'ห้องผู้เล่นเต็มแล้ว (สูงสุด 12 คน) — กดปุ่ม "👀 ดูเฉยๆ" เพื่อเข้าชมได้ครับ' });
           conn.close();
           return;
         }
+
+        // Remove from spectators if previously spectating
+        rt.spectators = rt.spectators.filter((s) => !(cid && s.clientId === cid) && s.peerId !== conn.peer);
 
         let isReclaim = false;
         if (existingRoster) {
@@ -2408,6 +2511,18 @@
 
       if (!state.game) return;
       const pIdx = state.game.players.findIndex((p) => p.peerId === conn.peer);
+      if (msg.type === 'sfx') {
+        playSound(msg.sfx);
+        const sender = rt.roster.find((r) => r.peerId === conn.peer);
+        const specSender = !sender ? rt.spectators.find((s) => s.peerId === conn.peer) : null;
+        const senderLabel = sender ? sender.name : (specSender ? `👀 ${specSender.name} (คนดู)` : 'เพื่อน');
+        const labelMap = { heartbeat: '💓 ใจเต้นตึกตัก', drama: '⚡ ดราม่าตึงๆ', squee: '✨ ฟินจิกหมอน', plot: '🎭 พล็อตทวิสต์!' };
+        const notice = `${senderLabel} กดเสียง ${labelMap[msg.sfx] || ''}`;
+        showToast(notice);
+        rt.conns.forEach((c) => { try { c.send({ type: 'sfx_broadcast', sfx: msg.sfx, notice }); } catch (e) {} });
+        return;
+      }
+      if (pIdx < 0) return; // Spectators cannot mutate game state
       if (msg.type === 'play_card' && pIdx === state.game.currentTurn) {
         executePlayCard(pIdx, msg.cardIndex, msg.note || '');
       } else if (msg.type === 'mulligan' && pIdx === state.game.currentTurn) {
@@ -2418,14 +2533,7 @@
         executeSwapRoles();
       } else if (msg.type === 'reroll_item') {
         executeRerollItem(msg.target);
-      } else if (msg.type === 'sfx') {
-        playSound(msg.sfx);
-        const sender = rt.roster.find((r) => r.peerId === conn.peer);
-        const labelMap = { heartbeat: '💓 ใจเต้นตึกตัก', drama: '⚡ ดราม่าตึงๆ', squee: '✨ ฟินจิกหมอน', plot: '🎭 พล็อตทวิสต์!' };
-        const notice = `${sender ? sender.name : 'เพื่อน'} กดเสียง ${labelMap[msg.sfx] || ''}`;
-        showToast(notice);
-        rt.conns.forEach((c) => { try { c.send({ type: 'sfx_broadcast', sfx: msg.sfx, notice }); } catch (e) {} });
-      } else if (msg.type === 'vote_mvp' && pIdx >= 0) {
+      } else if (msg.type === 'vote_mvp') {
         executeVoteMvp(conn.peer, msg.targetIdx);
       } else if (msg.type === 'finish_now') {
         executeFinishGame();
@@ -2436,15 +2544,22 @@
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'lobby_sync') {
         rt.roster = msg.roster || [];
+        rt.spectators = msg.spectators || [];
+        rt.isSpectator = rt.spectators.some((s) => s.peerId === rt.myPeerId || s.clientId === rt.myClientId);
+        saveGuestSession(rt.roomCode, rt.myName, rt.isSpectator);
         updateHeaderConnPill();
         renderSetupView();
       } else if (msg.type === 'game_sync' && msg.snapshot) {
         const snap = msg.snapshot;
         const wasFinished = state.game ? state.game.finished : false;
+        rt.isSpectator = !!snap.isSpectator || snap.myPlayerIndex < 0;
+        if (rt.roomCode) saveGuestSession(rt.roomCode, rt.myName, rt.isSpectator);
         state.config.timerSeconds = snap.timerSeconds;
+        if (typeof snap.useStoryNote === 'boolean') state.config.useStoryNote = snap.useStoryNote;
         state.game = {
           isGuestView: true,
           myPlayerIndex: snap.myPlayerIndex,
+          spectators: snap.spectators || [],
           players: snap.players.map((p, idx) => ({
             ...p,
             hand: idx === snap.myPlayerIndex ? snap.myHand : []
@@ -2588,13 +2703,28 @@
 
       if (inRoom) {
         document.getElementById('rt-active-code').textContent = rt.roomCode;
-        document.getElementById('rt-role-badge').textContent = rt.role === 'host' ? '👑 หัวหน้าห้อง' : '🙋 ผู้เข้าร่วม';
+        document.getElementById('rt-role-badge').textContent = rt.role === 'host'
+          ? '👑 หัวหน้าห้อง'
+          : (rt.isSpectator ? '👀 คนดู (ไม่ร่วมเล่น)' : '🙋 ผู้เล่น');
         document.getElementById('rt-role-badge').className = rt.role === 'host'
           ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-pink-600 text-white'
-          : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white';
+          : (rt.isSpectator
+            ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-700 text-white'
+            : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white');
         document.getElementById('rt-lobby-hint').textContent = rt.role === 'host'
-          ? 'ส่งลิงก์ให้เพื่อนกดเข้าได้เลย — เมื่อทุกคนเข้ามาครบแล้ว กดปุ่ม "เริ่มสุ่มคู่ชิป" ด้านขวา!'
-          : 'เชื่อมต่อสำเร็จแล้ว! รอหัวหน้าห้องเลือกแพ็กและกดเริ่มเกมได้เลย';
+          ? 'ส่งลิงก์ให้เพื่อนกดเข้าได้เลย — เมื่อทุกคนเข้ามาครบแล้ว กดปุ่ม "เริ่มสุ่มคู่ชิป" ด้านล่าง!'
+          : (rt.isSpectator
+            ? 'คุณอยู่ในพื้นที่คนดู — เมื่อหัวหน้าห้องเริ่มเกม คุณจะเห็นโต๊ะเล่นและเรื่องราวสดๆ ทันที'
+            : 'เชื่อมต่อสำเร็จแล้ว! รอหัวหน้าห้องเลือกแพ็กและกดเริ่มเกมได้เลย');
+        const switchRoleBtn = document.getElementById('btn-rt-switch-role');
+        if (switchRoleBtn) {
+          if (rt.role === 'guest' && !state.game) {
+            switchRoleBtn.classList.remove('hidden');
+            switchRoleBtn.textContent = rt.isSpectator ? '🎮 สลับเป็นผู้เล่น' : '👀 สลับเป็นคนดู';
+          } else {
+            switchRoleBtn.classList.add('hidden');
+          }
+        }
         document.getElementById('rt-player-count').textContent = rt.roster.length;
 
         const listEl = document.getElementById('rt-player-list');
@@ -2621,6 +2751,24 @@
             }
           });
         });
+
+        // Render Spectators Box in Lobby
+        const specBox = document.getElementById('rt-spectator-box');
+        const specList = document.getElementById('rt-spectator-list');
+        const specCountEl = document.getElementById('rt-spectator-count');
+        if (specBox && specList && specCountEl) {
+          if (rt.spectators && rt.spectators.length > 0) {
+            specBox.classList.remove('hidden');
+            specCountEl.textContent = rt.spectators.length;
+            specList.innerHTML = rt.spectators.map((s) => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${s.peerId === rt.myPeerId ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-700'}">
+                👀 ${escapeHtml(s.name)}
+              </span>
+            `).join('');
+          } else {
+            specBox.classList.add('hidden');
+          }
+        }
       }
 
       // Start button state
@@ -2651,6 +2799,11 @@
       document.getElementById('toggle-personality').checked = cfg.usePersonality;
       document.getElementById('toggle-spicy').checked = cfg.useSpicyPass;
       document.getElementById('toggle-spicy').disabled = isGuest;
+      const noteToggleEl = document.getElementById('toggle-story-note');
+      if (noteToggleEl) {
+        noteToggleEl.checked = !!cfg.useStoryNote;
+        noteToggleEl.disabled = isGuest;
+      }
       document.getElementById('select-timer').value = String(cfg.timerSeconds);
       document.getElementById('player-count-display').textContent = cfg.playerCount;
 
@@ -3047,86 +3200,171 @@
         timerBox.classList.add('hidden');
       }
 
-      // Whose hand to display
+      // Spectator count pill on Play Board
+      const specNames = isRT ? (rt.role === 'host' ? rt.spectators.map((s) => s.name) : (g.spectators || [])) : [];
+      const specPill = document.getElementById('spectator-pill');
+      const specPillCount = document.getElementById('spectator-pill-count');
+      if (specPill && specPillCount) {
+        if (specNames.length > 0) {
+          specPill.classList.remove('hidden');
+          specPillCount.textContent = specNames.length;
+          specPill.title = 'คนดู: ' + specNames.join(', ');
+        } else {
+          specPill.classList.add('hidden');
+        }
+      }
+
+      // Whose hand to display (or Spectator mode)
+      const isSpectator = isRT && (rt.isSpectator || g.myPlayerIndex === -1 || g.myPlayerIndex === null);
       const viewedPlayerIndex = isRT ? (g.myPlayerIndex ?? 0) : g.currentTurn;
-      const viewedPlayer = g.players[viewedPlayerIndex] || g.players[0];
-      const isMyTurn = !isRT || g.currentTurn === viewedPlayerIndex;
+      const viewedPlayer = !isSpectator ? (g.players[viewedPlayerIndex] || g.players[0]) : null;
+      const isMyTurn = !isSpectator && (!isRT || g.currentTurn === viewedPlayerIndex);
 
       const curtainEl = document.getElementById('privacy-curtain');
       const handContainer = document.getElementById('hand-container');
       const waitBanner = document.getElementById('rt-wait-banner');
+      const specPanel = document.getElementById('spectator-panel');
+      const mulliganBtn = document.getElementById('btn-mulligan');
+      const finishNowBtn = document.getElementById('btn-finish-now');
+      const newRoundBtn = document.getElementById('btn-new-round');
 
-      if (!isRT && !g.curtainOpen) {
-        curtainEl.classList.remove('hidden');
+      if (finishNowBtn) finishNowBtn.classList.toggle('hidden', isSpectator);
+      if (newRoundBtn) newRoundBtn.classList.toggle('hidden', isSpectator);
+
+      if (isSpectator) {
+        curtainEl.classList.add('hidden');
         handContainer.classList.add('hidden');
         waitBanner.classList.add('hidden');
-        document.getElementById('curtain-title').textContent = `ส่งเครื่องให้ "${activePlayer.name}"`;
-      } else {
-        curtainEl.classList.add('hidden');
-        handContainer.classList.remove('hidden');
-        if (isRT && !isMyTurn) {
-          waitBanner.classList.remove('hidden');
-          document.getElementById('rt-wait-name').textContent = activePlayer.name;
-        } else {
-          waitBanner.classList.add('hidden');
+        if (mulliganBtn) mulliganBtn.classList.add('hidden');
+        if (specPanel) {
+          specPanel.classList.remove('hidden');
+          const specTurnEl = document.getElementById('spectator-turn-name');
+          if (specTurnEl) specTurnEl.textContent = activePlayer ? activePlayer.name : '-';
         }
-      }
-
-      // Mulligan button
-      const mulliganBtn = document.getElementById('btn-mulligan');
-      mulliganBtn.disabled = viewedPlayer.mulliganUsed || g.deck.length < 5 || !isMyTurn || Boolean(g.climax);
-      mulliganBtn.classList.toggle('opacity-40', mulliganBtn.disabled);
-
-      // Selected Card Action Bar
-      const actionBar = document.getElementById('play-action-bar');
-      if (isMyTurn && g.selectedCardIndex !== null && viewedPlayer.hand[g.selectedCardIndex]) {
-        const sc = viewedPlayer.hand[g.selectedCardIndex];
-        actionBar.classList.remove('hidden');
-        document.getElementById('selected-card-preview').textContent =
-          `${sc.type === 'spicy' ? '🔥 ' : sc.type === 'special' ? '⚡ ' : sc.type === 'ending' ? '🎬 ' : '💬 '}${sc.text}`;
       } else {
-        actionBar.classList.add('hidden');
-      }
+        if (specPanel) specPanel.classList.add('hidden');
+        if (mulliganBtn) mulliganBtn.classList.remove('hidden');
+        if (!isRT && !g.curtainOpen) {
+          curtainEl.classList.remove('hidden');
+          handContainer.classList.add('hidden');
+          waitBanner.classList.add('hidden');
+          document.getElementById('curtain-title').textContent = `ส่งเครื่องให้ "${activePlayer.name}"`;
+        } else {
+          curtainEl.classList.add('hidden');
+          handContainer.classList.remove('hidden');
+          if (isRT && !isMyTurn) {
+            waitBanner.classList.remove('hidden');
+            document.getElementById('rt-wait-name').textContent = activePlayer.name;
+          } else {
+            waitBanner.classList.add('hidden');
+          }
+        }
 
-      // Hand Cards
-      const handEl = document.getElementById('hand-cards');
-      handEl.innerHTML = viewedPlayer.hand.map((card, idx) => {
-        const isSelected = isMyTurn && g.selectedCardIndex === idx;
-        const typeClass = card.type === 'ending' ? 'ending-card' : card.type === 'spicy' ? 'spicy-card' : card.type === 'special' ? 'special-card' : 'word-card';
-        const ringClass = isSelected ? 'ring-2 ring-[#BE3A58] -translate-y-1 shadow-md' : '';
-        const typeBadge = card.type === 'ending'
-          ? '<span class="px-2 py-0.5 rounded-full bg-pink-500/40 text-pink-100 text-[10px] font-extrabold">🎬 การ์ดตอนจบ</span>'
-          : card.type === 'spicy'
-            ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">🔥 โยนให้คนถัดไป</span>'
-            : card.type === 'special'
-              ? '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">⚡ การ์ดพิเศษ</span>'
-              : '<span class="px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-extrabold">💬 คำศัพท์</span>';
+        // Mulligan button
+        mulliganBtn.disabled = viewedPlayer.mulliganUsed || g.deck.length < 5 || !isMyTurn || Boolean(g.climax);
+        mulliganBtn.classList.toggle('opacity-40', mulliganBtn.disabled);
 
-        return `
-          <button type="button" data-card-idx="${idx}" ${!isMyTurn ? 'disabled' : ''}
-            class="hand-card-btn card-lift text-left rounded-2xl p-4 min-h-[140px] flex flex-col justify-between ${typeClass} ${ringClass} ${!isMyTurn ? 'opacity-80 cursor-default' : 'cursor-pointer'}">
-            <div class="flex items-center justify-between gap-1 mb-2">
-              ${typeBadge}
-              ${isSelected ? '<span class="text-xs font-extrabold text-pink-600 bg-white px-1.5 py-0.5 rounded-md">เลือกแล้ว</span>' : ''}
+        // Final Ending Turn: if this is the Ending holder's final turn, force playing the Ending card
+        const mustPlayEnding = Boolean(
+          isMyTurn && !g.finished && g.climax &&
+          g.climax.holderIndex === viewedPlayerIndex &&
+          g.climax.roundsLeft <= 1 &&
+          viewedPlayer.hand.some((c) => c.type === 'ending')
+        );
+
+        // Hand Cards with inline confirmation right below the selected card
+        const handEl = document.getElementById('hand-cards');
+        handEl.innerHTML = viewedPlayer.hand.map((card, idx) => {
+          const isLockedByEnding = mustPlayEnding && card.type !== 'ending';
+          const canPick = isMyTurn && !g.finished && !isLockedByEnding;
+          const isSelected = canPick && g.selectedCardIndex === idx;
+          const typeClass = card.type === 'ending' ? 'ending-card' : card.type === 'spicy' ? 'spicy-card' : card.type === 'special' ? 'special-card' : 'word-card';
+          const ringClass = isSelected
+            ? 'ring-[3px] ring-[#BE3A58] -translate-y-1 shadow-lg'
+            : (mustPlayEnding && card.type === 'ending' ? 'ring-[3px] ring-amber-400 shadow-md' : '');
+          const typeBadge = card.type === 'ending'
+            ? '<span class="px-2 py-0.5 rounded-full bg-pink-500/40 text-pink-100 text-[10px] font-extrabold">🎬 การ์ดตอนจบ</span>'
+            : card.type === 'spicy'
+              ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">🔥 โยนให้คนถัดไป</span>'
+              : card.type === 'special'
+                ? '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">⚡ การ์ดพิเศษ</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-extrabold">💬 คำศัพท์</span>';
+
+          return `
+            <div class="flex flex-col gap-2">
+              <button type="button" data-card-idx="${idx}" ${!canPick ? 'disabled' : ''}
+                class="hand-card-btn card-lift w-full flex-1 text-left rounded-2xl p-4 min-h-[140px] flex flex-col justify-between ${typeClass} ${ringClass} ${isLockedByEnding ? 'opacity-40 cursor-not-allowed grayscale-[30%]' : (!canPick ? 'opacity-80 cursor-default' : 'cursor-pointer')}">
+                <div class="flex items-center justify-between gap-1 mb-2">
+                  ${typeBadge}
+                  ${isSelected
+                    ? '<span class="text-xs font-extrabold text-[#BE3A58] bg-white px-2 py-0.5 rounded-md shadow-sm">✓ เลือกใบนี้</span>'
+                    : (mustPlayEnding && card.type === 'ending' ? '<span class="text-[10px] font-extrabold text-amber-950 bg-amber-300 px-2 py-0.5 rounded-md">ลงปิดฉากเลย!</span>' : '')}
+                </div>
+                <div class="font-extrabold text-base leading-snug my-1">${escapeHtml(card.text)}</div>
+                ${card.effect
+                  ? `<p class="text-[11px] opacity-85 leading-relaxed mt-1">${escapeHtml(card.effect)}</p>`
+                  : `<p class="text-[11px] text-slate-400 mt-1">${isLockedByEnding ? 'ตาปิดฉาก: ต้องลงการ์ดตอนจบ' : (canPick ? (isSelected ? 'กดปุ่มยืนยันด้านล่างเพื่อลงการ์ด' : 'แตะเพื่อเลือกใช้เล่าเรื่อง') : 'รอถึงตาของคุณ')}</p>`
+                }
+              </button>
+              ${isSelected ? `
+                <div class="space-y-1.5 pop-in">
+                  ${state.config.useStoryNote ? `
+                    <input type="text" data-note-idx="${idx}" placeholder="พิมพ์สรุปที่เล่า (ไม่ใส่ก็ได้)"
+                      class="inline-note-input w-full px-3 py-2 rounded-xl border border-[#DDD5C7] bg-white text-xs text-[#1C1917] focus:outline-none focus:border-[#BE3A58]" />
+                  ` : ''}
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-confirm-idx="${idx}"
+                      class="inline-confirm-play-btn flex-1 py-2.5 px-3 rounded-xl bg-[#BE3A58] hover:bg-[#A6314C] text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-1.5">
+                      ✓ ยืนยันลงการ์ดนี้
+                    </button>
+                    <button type="button"
+                      class="inline-cancel-play-btn px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition">
+                      ยกเลิก
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
             </div>
-            <div class="font-extrabold text-base leading-snug my-1">${escapeHtml(card.text)}</div>
-            ${card.effect
-              ? `<p class="text-[11px] opacity-85 leading-relaxed mt-1">${escapeHtml(card.effect)}</p>`
-              : `<p class="text-[11px] text-slate-400 mt-1">${isMyTurn ? 'แตะเพื่อเลือกใช้เล่าเรื่อง' : 'รอถึงตาของคุณ'}</p>`
-            }
-          </button>
-        `;
-      }).join('');
+          `;
+        }).join('');
 
-      handEl.querySelectorAll('.hand-card-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (!isMyTurn) return;
-          const idx = Number(btn.dataset.cardIdx);
-          g.selectedCardIndex = g.selectedCardIndex === idx ? null : idx;
-          playSound('card');
-          renderPlayView();
+        handEl.querySelectorAll('.hand-card-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!isMyTurn || btn.disabled) return;
+            const idx = Number(btn.dataset.cardIdx);
+            g.selectedCardIndex = g.selectedCardIndex === idx ? null : idx;
+            playSound('card');
+            renderPlayView();
+          });
         });
-      });
+
+        handEl.querySelectorAll('.inline-confirm-play-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!isMyTurn) return;
+            const cardIndex = Number(btn.dataset.confirmIdx);
+            const noteEl = handEl.querySelector(`.inline-note-input[data-note-idx="${cardIndex}"]`);
+            const note = noteEl ? noteEl.value.trim() : '';
+            sendToHostOrExec({ type: 'play_card', cardIndex, note }, () => executePlayCard(g.currentTurn, cardIndex, note));
+          });
+        });
+        handEl.querySelectorAll('.inline-note-input').forEach((inp) => {
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const cardIndex = Number(inp.dataset.noteIdx);
+              const confirmBtn = handEl.querySelector(`.inline-confirm-play-btn[data-confirm-idx="${cardIndex}"]`);
+              if (confirmBtn) confirmBtn.click();
+            }
+          });
+        });
+
+        handEl.querySelectorAll('.inline-cancel-play-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            g.selectedCardIndex = null;
+            renderPlayView();
+          });
+        });
+      }
 
       lucide.createIcons();
     }
@@ -3200,9 +3438,21 @@
 
     function executePlayCard(playerIdx, cardIndex, note) {
       const g = state.game;
-      if (!g || playerIdx !== g.currentTurn) return;
+      if (!g || g.finished || playerIdx !== g.currentTurn) return;
       const player = g.players[playerIdx];
       if (!player.hand[cardIndex]) return;
+
+      // Enforce: on the Ending holder's final turn, they MUST play the Ending card
+      const mustPlayEndingNow = Boolean(
+        g.climax &&
+        g.climax.holderIndex === playerIdx &&
+        g.climax.roundsLeft <= 1 &&
+        player.hand.some((c) => c.type === 'ending')
+      );
+      if (mustPlayEndingNow && player.hand[cardIndex].type !== 'ending') {
+        showToast('🎬 ตาปิดฉากนี้ต้องลงการ์ดตอนจบ (Ending) เท่านั้นครับ');
+        return;
+      }
 
       const card = player.hand.splice(cardIndex, 1)[0];
       g.timeline.push({ playerIndex: playerIdx, playerName: player.name, card, note: String(note || '').trim() });
@@ -3224,7 +3474,17 @@
       } else if (g.climax) {
         g.climax.roundsLeft -= 1;
         if (card.type === 'ending' || g.climax.roundsLeft <= 0) {
-          executeFinishGame();
+          // Show the Ending card on the timeline FIRST before popping the summary modal!
+          stopTimer();
+          playSound(sfx);
+          showToast(`🎬 ${player.name} ลงการ์ดปิดฉาก "${card.text}"!`);
+          broadcastGameState(`🎬 ${player.name} ลงการ์ดปิดฉาก "${card.text}"!`, sfx);
+          renderPlayView();
+          setTimeout(() => {
+            if (state.game === g && !g.finished) {
+              executeFinishGame();
+            }
+          }, 1100);
           return;
         }
       }
@@ -3350,6 +3610,10 @@
         : 'จบเรื่องแบบฟรีสไตล์!';
 
       const listEl = document.getElementById('summary-timeline-list');
+      const readerEl = document.getElementById('summary-story-reader');
+      const btnModeCards = document.getElementById('btn-summary-mode-cards');
+      const btnModeStory = document.getElementById('btn-summary-mode-story');
+
       listEl.innerHTML = g.timeline.length
         ? g.timeline.map((t, i) => `
             <div class="p-2 rounded-xl bg-white border border-slate-100">
@@ -3359,6 +3623,49 @@
             </div>
           `).join('')
         : '<div class="text-slate-500 text-xs">ยังไม่มีการ์ดที่ลงในรอบนี้</div>';
+
+      if (readerEl) {
+        const hasAnyNotes = g.timeline.some((t) => t.note && t.note.trim());
+        const storyHeader = `
+          <div class="pb-2 border-b border-slate-100 space-y-1">
+            <div class="text-xs font-extrabold text-[#BE3A58]">${escapeHtml(g.charA.name)} × ${escapeHtml(g.charB.name)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(g.relationship)} · ${escapeHtml(g.location)} · ${escapeHtml(g.situation)}</div>
+          </div>
+        `;
+        if (!g.timeline.length) {
+          readerEl.innerHTML = storyHeader + '<p class="text-xs text-slate-500">ยังไม่มีเนื้อเรื่องที่ลงในรอบนี้</p>';
+        } else if (!hasAnyNotes) {
+          readerEl.innerHTML = storyHeader +
+            '<p class="text-xs text-slate-500 mb-2">รอบนี้ไม่ได้พิมพ์ข้อความไว้ ระบบจึงร้อยเรียงลำดับการ์ดให้แทนครับ:</p>' +
+            '<p class="leading-7 text-sm">' +
+            g.timeline.map((t) => `<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded-md bg-slate-100 font-semibold text-xs">${escapeHtml(t.card.text)}</span>`).join(' → ') +
+            '</p>';
+        } else {
+          const paragraphs = g.timeline.map((t) => {
+            if (t.note && t.note.trim()) {
+              return `<p class="leading-7"><span class="inline-block px-1.5 py-0.5 mr-1.5 rounded bg-pink-50 text-pink-700 text-[10px] font-bold align-middle">${escapeHtml(t.card.text)}</span>${escapeHtml(t.note.trim())} <span class="text-[10px] text-slate-400">(${escapeHtml(t.playerName)})</span></p>`;
+            }
+            return `<p class="text-xs text-slate-400 italic">[${escapeHtml(t.playerName)} ลงการ์ด: ${escapeHtml(t.card.text)}]</p>`;
+          }).join('');
+          readerEl.innerHTML = storyHeader + `<div class="space-y-2.5">${paragraphs}</div>`;
+        }
+      }
+
+      const setSummaryTab = (mode) => {
+        if (!readerEl || !btnModeCards || !btnModeStory) return;
+        const isStory = mode === 'story';
+        listEl.classList.toggle('hidden', isStory);
+        readerEl.classList.toggle('hidden', !isStory);
+        btnModeCards.className = !isStory
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#1C1917] text-white transition'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-[#57534E] hover:text-[#1C1917] transition';
+        btnModeStory.className = isStory
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#BE3A58] text-white transition'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-[#57534E] hover:text-[#1C1917] transition';
+      };
+      if (btnModeCards) btnModeCards.onclick = () => setSummaryTab('cards');
+      if (btnModeStory) btnModeStory.onclick = () => setSummaryTab('story');
+      setSummaryTab('cards');
 
       // Count votes
       const counts = new Array(g.players.length).fill(0);
@@ -3555,7 +3862,17 @@
 
       // Realtime Lobby buttons
       document.getElementById('btn-rt-host').addEventListener('click', createRealtimeHost);
-      document.getElementById('btn-rt-join').addEventListener('click', joinRealtimeRoom);
+      document.getElementById('btn-rt-join').addEventListener('click', () => joinRealtimeRoom({ isSpectator: false }));
+      const spectateBtn = document.getElementById('btn-rt-spectate');
+      if (spectateBtn) spectateBtn.addEventListener('click', () => joinRealtimeRoom({ isSpectator: true }));
+      const switchRoleBtn = document.getElementById('btn-rt-switch-role');
+      if (switchRoleBtn) {
+        switchRoleBtn.addEventListener('click', () => {
+          if (rt.role === 'guest' && rt.hostConn && rt.hostConn.open && !state.game) {
+            rt.hostConn.send({ type: 'switch_role', wantSpectator: !rt.isSpectator });
+          }
+        });
+      }
       document.getElementById('btn-rt-leave').addEventListener('click', () => {
         rt.intentionalLeave = true;
         clearGuestSession();
@@ -3586,6 +3903,8 @@
       document.getElementById('toggle-privacy').addEventListener('change', (e) => { state.config.privacyCurtain = e.target.checked; });
       document.getElementById('toggle-personality').addEventListener('change', (e) => { state.config.usePersonality = e.target.checked; });
       document.getElementById('toggle-spicy').addEventListener('change', (e) => { state.config.useSpicyPass = e.target.checked; });
+      const noteToggleEvt = document.getElementById('toggle-story-note');
+      if (noteToggleEvt) noteToggleEvt.addEventListener('change', (e) => { state.config.useStoryNote = e.target.checked; });
       document.getElementById('select-timer').addEventListener('change', (e) => { state.config.timerSeconds = Number(e.target.value); });
 
       document.getElementById('btn-toggle-all-packs').addEventListener('click', () => {
@@ -3646,20 +3965,7 @@
         playSound('card');
         renderPlayView();
       });
-      document.getElementById('btn-cancel-select').addEventListener('click', () => {
-        if (!state.game) return;
-        state.game.selectedCardIndex = null;
-        renderPlayView();
-      });
-      document.getElementById('btn-confirm-play').addEventListener('click', () => {
-        const g = state.game;
-        if (!g || g.selectedCardIndex === null) return;
-        const noteInput = document.getElementById('input-story-note');
-        const note = noteInput.value.trim();
-        const cardIndex = g.selectedCardIndex;
-        noteInput.value = '';
-        sendToHostOrExec({ type: 'play_card', cardIndex, note }, () => executePlayCard(g.currentTurn, cardIndex, note));
-      });
+      // Inline card confirm/cancel buttons are bound dynamically inside renderPlayView()
       document.getElementById('btn-mulligan').addEventListener('click', () => {
         const g = state.game;
         if (!g) return;
@@ -3762,7 +4068,7 @@
       if (rt.role === 'guest' && rt.roomCode) {
         const connOpen = rt.hostConn && rt.hostConn.open;
         if (!connOpen && !rt.reconnecting) {
-          joinRealtimeRoom({ isReconnect: true, code: rt.roomCode, name: rt.myName });
+          joinRealtimeRoom({ isReconnect: true, code: rt.roomCode, name: rt.myName, isSpectator: rt.isSpectator });
         }
       }
     });
@@ -3782,7 +4088,7 @@
           document.getElementById('rt-join-code').value = savedSess.roomCode;
           autoRejoined = true;
           setTimeout(() => {
-            joinRealtimeRoom({ isReconnect: true, code: savedSess.roomCode, name: savedSess.name });
+            joinRealtimeRoom({ isReconnect: true, code: savedSess.roomCode, name: savedSess.name, isSpectator: !!savedSess.isSpectator });
           }, 350);
         } else if (roomParam) {
           state.config.mode = 'realtime';
