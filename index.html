@@ -537,9 +537,12 @@
               <span class="text-xs font-medium text-[#1C1917]">จับเวลาเล่าเรื่องต่อตา</span>
               <select id="select-timer" class="px-3 py-1.5 rounded-lg border border-[#DDD5C7] bg-white text-xs font-medium text-[#1C1917] focus:outline-none">
                 <option value="0">ไม่จับเวลา</option>
-                <option value="30">30 วินาที</option>
-                <option value="45" selected>45 วินาที</option>
-                <option value="60">60 วินาที</option>
+                <option value="90" selected>90 วินาที (1.5 นาที)</option>
+                <option value="120">120 วินาที (2 นาที)</option>
+                <option value="150">150 วินาที (2.5 นาที)</option>
+                <option value="180">180 วินาที (3 นาที)</option>
+                <option value="210">210 วินาที (3.5 นาที)</option>
+                <option value="240">240 วินาที (4 นาที)</option>
               </select>
             </div>
 
@@ -715,7 +718,7 @@
             <div class="flex items-center gap-2">
               <div id="timer-box" class="hidden flex items-center gap-1.5 bg-[#FAF7F2] px-3 py-1.5 rounded-xl border border-[#E7E2D9]">
                 <i data-lucide="timer" class="w-3.5 h-3.5 text-[#78716C]"></i>
-                <span id="timer-value" class="font-mono font-semibold text-sm text-[#1C1917]">00:45</span>
+                <span id="timer-value" class="font-mono font-semibold text-sm text-[#1C1917]">01:30</span>
                 <button id="btn-timer-toggle" type="button" class="ml-1 px-2 py-0.5 rounded-md bg-white text-[11px] font-medium text-[#1C1917] border border-[#DDD5C7] hover:bg-[#F5F1EA]">เริ่ม</button>
               </div>
               <button id="btn-mulligan" type="button" title="ทิ้งการ์ดทั้งมือแล้วจั่วใหม่ 1 ครั้งต่อเกม" class="px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#EFECE6] border border-[#E7E2D9] text-xs font-medium text-[#57534E] transition flex items-center gap-1">
@@ -2402,29 +2405,8 @@
     // =========================================================================
     const METERED_APP_NAME = ''; // ตัวอย่าง: 'myapp.metered.live'
     const METERED_API_KEY  = ''; // ตัวอย่าง: 'a1b2c3d4e5f6...'
-    const STATIC_TURN_SERVERS = [  {
-    urls: "stun:stun.relay.metered.ca:80",
-  },
-  {
-    urls: "turn:global.relay.metered.ca:80",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
-  {
-    urls: "turn:global.relay.metered.ca:80?transport=tcp",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
-  {
-    urls: "turn:global.relay.metered.ca:443",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
-  {
-    urls: "turns:global.relay.metered.ca:443?transport=tcp",
-    username: "1c862d303faaf53220c25ebd",
-    credential: "nQzi4SEaxWe6CyVG",
-  },
+    const STATIC_TURN_SERVERS = [
+      // หรือถ้าก๊อปชุด { urls, username, credential } จาก Metered.ca มาวางในนี้แทนก็ได้ครับ
     ];
 
     const BASE_STUN_SERVERS = [
@@ -2551,7 +2533,7 @@
         selectedPacks: ['thai', 'japan', 'korea', 'china', 'west', 'fantasy'],
         deckLength: 'medium',
         chaosLevel: 'balanced',
-        timerSeconds: 45,
+        timerSeconds: 90,
         usePersonality: true,
         useSpicyPass: true,
         useStoryNote: false,
@@ -2865,6 +2847,9 @@
         climax: g.climax,
         finished: g.finished,
         timerSeconds: state.config.timerSeconds,
+        timerLeft: g.timerLeft,
+        timerRunning: !!g.timerRunning,
+        timerDeadline: g.timerDeadline || 0,
         useStoryNote: !!state.config.useStoryNote,
         hideHostIdentity: !!state.config.hideHostIdentity,
         mvpVoteCounts: (() => {
@@ -3061,8 +3046,12 @@
         return;
       }
       if (pIdx < 0) return; // Spectators cannot mutate game state
+      if (msg.type === 'timer_toggle') {
+        executeToggleTimer();
+        return;
+      }
       if (msg.type === 'play_card' && pIdx === state.game.currentTurn) {
-        executePlayCard(pIdx, msg.cardIndex, msg.note || '');
+        executePlayCard(pIdx, msg.cardIndex, msg.note || '', !!msg.isAutoTimeout);
       } else if (msg.type === 'mulligan' && pIdx === state.game.currentTurn) {
         executeMulligan(pIdx);
       } else if (msg.type === 'reveal_secret') {
@@ -3118,8 +3107,9 @@
           curtainOpen: true,
           climax: snap.climax,
           finished: snap.finished,
-          timerLeft: snap.timerSeconds,
-          timerRunning: false,
+          timerLeft: typeof snap.timerLeft === 'number' ? snap.timerLeft : snap.timerSeconds,
+          timerRunning: !!snap.timerRunning,
+          timerDeadline: snap.timerDeadline || 0,
           mvpVotes: {},
           mvpVoteCounts: snap.mvpVoteCounts || new Array(snap.players.length).fill(0),
           mvpTotalVoters: snap.mvpTotalVoters || 0,
@@ -3127,6 +3117,7 @@
         };
         if (msg.sfxType) playSound(msg.sfxType);
         if (msg.toastMsg) showToast(msg.toastMsg);
+        syncLocalTimerLoop();
         if (state.view !== 'play') switchView('play');
         else renderPlayView();
 
@@ -3138,6 +3129,12 @@
         } else if (snap.finished && !document.getElementById('modal-summary').classList.contains('hidden')) {
           openSummaryModal();
         }
+      } else if (msg.type === 'timer_sync' && state.game) {
+        state.game.timerRunning = !!msg.timerRunning;
+        state.game.timerLeft = typeof msg.timerLeft === 'number' ? msg.timerLeft : state.game.timerLeft;
+        state.game.timerDeadline = msg.timerDeadline || 0;
+        syncLocalTimerLoop();
+        updateTimerDisplay();
       } else if (msg.type === 'sfx_broadcast') {
         playSound(msg.sfx);
         if (msg.notice) showToast(msg.notice);
@@ -3785,6 +3782,8 @@
 
       if (finishNowBtn) finishNowBtn.classList.toggle('hidden', isSpectator);
       if (newRoundBtn) newRoundBtn.classList.toggle('hidden', isSpectator);
+      const timerToggleBtn = document.getElementById('btn-timer-toggle');
+      if (timerToggleBtn) timerToggleBtn.classList.toggle('hidden', isSpectator);
 
       if (isSpectator) {
         curtainEl.classList.add('hidden');
@@ -3888,6 +3887,7 @@
             if (!isMyTurn || btn.disabled) return;
             const idx = Number(btn.dataset.cardIdx);
             g.selectedCardIndex = g.selectedCardIndex === idx ? null : idx;
+            g.draftNote = '';
             playSound('card');
             renderPlayView();
           });
@@ -3903,6 +3903,8 @@
           });
         });
         handEl.querySelectorAll('.inline-note-input').forEach((inp) => {
+          if (g.draftNote && !inp.value) inp.value = g.draftNote;
+          inp.addEventListener('input', (e) => { g.draftNote = e.target.value; });
           inp.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -3991,7 +3993,7 @@
       renderPlayView();
     }
 
-    function executePlayCard(playerIdx, cardIndex, note) {
+    function executePlayCard(playerIdx, cardIndex, note, isAutoTimeout = false) {
       const g = state.game;
       if (!g || g.finished || playerIdx !== g.currentTurn) return;
       const player = g.players[playerIdx];
@@ -4012,9 +4014,12 @@
       const card = player.hand.splice(cardIndex, 1)[0];
       g.timeline.push({ playerIndex: playerIdx, playerName: player.name, card, note: String(note || '').trim() });
       g.selectedCardIndex = null;
+      g.draftNote = '';
 
-      let sfx = card.type === 'spicy' ? 'heartbeat' : card.type === 'special' ? 'plot' : card.type === 'ending' ? 'drama' : 'card';
-      let notice = `${player.name} ลงการ์ด "${card.text}"`;
+      let sfx = isAutoTimeout ? 'drama' : (card.type === 'spicy' ? 'heartbeat' : card.type === 'special' ? 'plot' : card.type === 'ending' ? 'drama' : 'card');
+      let notice = isAutoTimeout
+        ? `⏰ หมดเวลา! ${player.name} ส่งการ์ด "${card.text}" อัตโนมัติ`
+        : `${player.name} ลงการ์ด "${card.text}"`;
 
       if (!g.climax && g.deck.length > 0) {
         const drawn = g.deck.shift();
@@ -4111,31 +4116,127 @@
       document.getElementById('btn-timer-toggle').textContent = g.timerRunning ? 'หยุด' : 'เริ่ม';
     }
 
+    let hostTimeoutFallback = null;
+
     function stopTimer() {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      if (state.game) state.game.timerRunning = false;
+      if (hostTimeoutFallback) { clearTimeout(hostTimeoutFallback); hostTimeoutFallback = null; }
+      if (state.game) {
+        state.game.timerRunning = false;
+        state.game.timerDeadline = 0;
+      }
+    }
+
+    function broadcastTimerSync() {
+      if (rt.role !== 'host' || !state.game) return;
+      const payload = {
+        type: 'timer_sync',
+        timerRunning: !!state.game.timerRunning,
+        timerLeft: state.game.timerLeft,
+        timerDeadline: state.game.timerDeadline || 0
+      };
+      rt.conns.forEach((c) => { try { c.send(payload); } catch (e) {} });
+    }
+
+    function pickAutoPlayCardIndex(g, playerIdx) {
+      const player = g.players[playerIdx];
+      if (!player || !player.hand || player.hand.length === 0) return -1;
+      const mustPlayEndingNow = Boolean(
+        g.climax &&
+        g.climax.holderIndex === playerIdx &&
+        g.climax.roundsLeft <= 1 &&
+        player.hand.some((c) => c.type === 'ending')
+      );
+      if (mustPlayEndingNow) {
+        return player.hand.findIndex((c) => c.type === 'ending');
+      }
+      if (g.selectedCardIndex !== null && player.hand[g.selectedCardIndex]) {
+        return g.selectedCardIndex;
+      }
+      return Math.floor(Math.random() * player.hand.length);
+    }
+
+    function autoSubmitActiveTurnOnTimeout() {
+      const g = state.game;
+      if (!g || g.finished) return;
+      const isRT = state.config.mode === 'realtime';
+      const myIdx = isRT ? (g.myPlayerIndex ?? -1) : g.currentTurn;
+      const isMyTurn = !isRT || myIdx === g.currentTurn;
+
+      if (isMyTurn) {
+        const cardIndex = pickAutoPlayCardIndex(g, g.currentTurn);
+        if (cardIndex < 0) return;
+        const inp = document.querySelector(`.inline-note-input[data-note-idx="${cardIndex}"]`);
+        const partialNote = inp ? inp.value.trim() : String(g.draftNote || '').trim();
+        playSound('drama');
+        if (isRT && rt.role === 'guest') {
+          sendToHostOrExec({ type: 'play_card', cardIndex, note: partialNote, isAutoTimeout: true }, () => {});
+        } else {
+          executePlayCard(g.currentTurn, cardIndex, partialNote, true);
+        }
+      } else if (isRT && rt.role === 'host') {
+        // Failsafe: if the active guest doesn't auto-submit within 1.5s (e.g. offline/lag), host plays a random valid card for them
+        const expectedTurn = g.currentTurn;
+        const expectedLen = g.timeline.length;
+        if (hostTimeoutFallback) clearTimeout(hostTimeoutFallback);
+        hostTimeoutFallback = setTimeout(() => {
+          const cur = state.game;
+          if (!cur || cur.finished || cur.currentTurn !== expectedTurn || cur.timeline.length !== expectedLen) return;
+          const fallbackIdx = pickAutoPlayCardIndex(cur, expectedTurn);
+          if (fallbackIdx >= 0) {
+            executePlayCard(expectedTurn, fallbackIdx, '', true);
+          }
+        }, 1500);
+      }
+    }
+
+    function syncLocalTimerLoop() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      const g = state.game;
+      if (!g || !g.timerRunning || g.finished) return;
+      if (!g.timerDeadline) g.timerDeadline = Date.now() + Math.max(0, g.timerLeft) * 1000;
+
+      timerInterval = setInterval(() => {
+        const cur = state.game;
+        if (!cur || !cur.timerRunning || cur.finished) { stopTimer(); return; }
+        const remain = Math.max(0, Math.ceil((cur.timerDeadline - Date.now()) / 1000));
+        cur.timerLeft = remain;
+        updateTimerDisplay();
+        if (remain <= 0) {
+          stopTimer();
+          updateTimerDisplay();
+          autoSubmitActiveTurnOnTimeout();
+        }
+      }, 250);
+    }
+
+    function executeToggleTimer() {
+      const g = state.game;
+      if (!g || g.finished || state.config.timerSeconds <= 0) return;
+      if (g.timerRunning) {
+        const remain = g.timerDeadline ? Math.max(1, Math.ceil((g.timerDeadline - Date.now()) / 1000)) : g.timerLeft;
+        stopTimer();
+        g.timerLeft = remain;
+        updateTimerDisplay();
+        broadcastTimerSync();
+      } else {
+        if (g.timerLeft <= 0) g.timerLeft = state.config.timerSeconds;
+        g.timerRunning = true;
+        g.timerDeadline = Date.now() + g.timerLeft * 1000;
+        updateTimerDisplay();
+        broadcastTimerSync();
+        syncLocalTimerLoop();
+      }
     }
 
     function toggleTimer() {
       const g = state.game;
-      if (!g) return;
-      if (g.timerRunning) {
-        stopTimer();
-        updateTimerDisplay();
+      if (!g || g.finished) return;
+      if (state.config.mode === 'realtime' && rt.role === 'guest') {
+        if (rt.isSpectator) return;
+        sendToHostOrExec({ type: 'timer_toggle' }, () => {});
       } else {
-        if (g.timerLeft <= 0) g.timerLeft = state.config.timerSeconds;
-        g.timerRunning = true;
-        updateTimerDisplay();
-        timerInterval = setInterval(() => {
-          if (!state.game) { stopTimer(); return; }
-          state.game.timerLeft -= 1;
-          updateTimerDisplay();
-          if (state.game.timerLeft <= 0) {
-            stopTimer();
-            playSound('drama');
-            showToast('⏰ หมดเวลาเล่าเรื่องแล้ว! รีบลงการ์ดเลย!');
-          }
-        }, 1000);
+        executeToggleTimer();
       }
     }
 
